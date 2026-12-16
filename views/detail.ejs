@@ -1,50 +1,88 @@
 <%- include('partials/header') %>
+
 <article>
   <span class="badge"><%= question.isResolved ? "解決済み" : "未解決" %></span>
   <h1><%= question.title %></h1>
   <p class="content"><%= question.content %></p>
   <p>投稿者名：<%= question.name %> ／ カテゴリ：<%= question.category %></p>
+
   <% if (currentUser && question.userId === currentUser.id) { %>
     <a href="/questions/<%= question.id %>/edit">質問を編集する</a>
+
     <form class="inline" action="/questions/<%= question.id %>/status" method="POST">
       <%- include('partials/csrf') %>
-      <input type="hidden" name="isResolved" value="<%= question.isResolved ? 'false' : 'true' %>" />
-      <button type="submit"><%= question.isResolved ? "未解決に戻す" : "解決済みにする" %></button>
+      <input
+        type="hidden"
+        name="isResolved"
+        value="<%= question.isResolved ? 'false' : 'true' %>"
+      />
+      <button type="submit">
+        <%= question.isResolved ? "未解決に戻す" : "解決済みにする" %>
+      </button>
     </form>
+
     <!-- 質問削除フォーム：確認後にPOSTで削除を依頼する。 -->
-    <form class="inline" action="/questions/<%= question.id %>/delete" method="POST" onsubmit="return confirm('質問と、その回答もすべて削除しますか？');">
+    <form
+      class="inline"
+      action="/questions/<%= question.id %>/delete"
+      method="POST"
+      onsubmit="return confirm('質問と、その回答もすべて削除しますか？');"
+    >
       <%- include('partials/csrf') %>
       <button type="submit">質問を削除する</button>
     </form>
   <% } %>
+
   <% if (!question.userId) { %>
-    <p class="muted">ログイン機能の導入前の投稿です。投稿者のアカウントが紐づいていないため、編集・削除はできません。</p>
+    <p class="muted">
+      ログイン機能の導入前の投稿です。投稿者のアカウントが紐づいていないため、編集・削除はできません。
+    </p>
   <% } %>
 </article>
 
 <h2>回答一覧（<%= question.answers.length %>件）</h2>
-<% if (question.answers.length === 0) { %><p>まだ回答はありません。</p><% } %>
+
+<% if (question.answers.length === 0) { %>
+  <p>まだ回答はありません。</p>
+<% } %>
+
 <% for (var i = 0; i < question.answers.length; i++) { %>
   <% var answer = question.answers[i]; %>
+
   <article class="<%= answer.isBest ? 'best' : '' %>">
-    <% if (answer.isBest) { %><strong>✓ ベストアンサー</strong><% } %>
+    <% if (answer.isBest) { %>
+      <strong>✓ ベストアンサー</strong>
+    <% } %>
+
     <p>回答者名：<%= answer.name %></p>
     <p class="content"><%= answer.content %></p>
     <p>いいね：<%= answer._count.likes %>件</p>
+
     <% if (currentUser) { %>
       <form class="inline" action="/answers/<%= answer.id %>/like" method="POST">
         <%- include('partials/csrf') %>
-        <button type="submit"><%= likedIds.includes(answer.id) ? "いいねを取り消す" : "いいね" %></button>
+        <button type="submit">
+          <%= likedIds.includes(answer.id) ? "いいねを取り消す" : "いいね" %>
+        </button>
       </form>
+
       <% if (question.userId === currentUser.id) { %>
         <form class="inline" action="/questions/<%= question.id %>/best" method="POST">
           <%- include('partials/csrf') %>
           <input type="hidden" name="answerId" value="<%= answer.id %>" />
-          <button type="submit"><%= answer.isBest ? "ベストアンサーを解除" : "ベストアンサーにする" %></button>
+          <button type="submit">
+            <%= answer.isBest ? "ベストアンサーを解除" : "ベストアンサーにする" %>
+          </button>
         </form>
       <% } %>
+
       <% if (answer.userId === currentUser.id) { %>
-        <form class="inline" action="/answers/<%= answer.id %>/delete" method="POST" onsubmit="return confirm('この回答を削除しますか？');">
+        <form
+          class="inline"
+          action="/answers/<%= answer.id %>/delete"
+          method="POST"
+          onsubmit="return confirm('この回答を削除しますか？');"
+        >
           <%- include('partials/csrf') %>
           <button type="submit">回答を削除する</button>
         </form>
@@ -56,13 +94,19 @@
 <% if (currentUser) { %>
   <h2>回答を投稿する</h2>
   <p>回答者名：<%= currentUser.name %></p>
+
   <form action="/questions/<%= question.id %>/answers" method="POST">
     <%- include('partials/csrf') %>
-    <label>回答内容：<textarea name="content" maxlength="10000" required></textarea></label>
+    <label>
+      回答内容：
+      <textarea name="content" maxlength="10000" required></textarea>
+    </label>
     <button type="submit">回答する</button>
   </form>
 <% } else { %>
   <p>回答・いいねをするには<a href="/login">ログイン</a>してください。</p>
 <% } %>
+
 <p><a href="/">一覧に戻る</a></p>
+
 <%- include('partials/footer') %>
