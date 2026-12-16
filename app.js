@@ -1,3 +1,4 @@
+// このファイルはアプリ全体の設定と、各ルーターへの振り分けを担当する。
 require("dotenv").config();
 var express = require("express");
 var path = require("path");
@@ -47,6 +48,7 @@ app.use(async function (req, res, next) {
   next();
 });
 
+// URLごとに担当ファイルを登録。質問の登録・更新・削除はquestions.js。
 app.use("/", require("./routes/auth"));
 app.use("/", require("./routes/index"));
 app.use("/questions", require("./routes/questions"));

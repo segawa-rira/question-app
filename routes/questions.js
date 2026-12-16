@@ -3,7 +3,7 @@ var router = express.Router();
 var prisma = require("../lib/prisma");
 var helpers = require("../lib/helpers");
 
-// Create: フォームの値を検証し、ログイン中のユーザーIDとともに保存。
+// 【動画① 登録】フォームの入力を受け取り、質問をDBに保存する。
 router.post("/", helpers.requireLogin, async function (req, res, next) {
   var data = helpers.questionData(req.body);
   data.name = res.locals.currentUser.name;
@@ -12,6 +12,35 @@ router.post("/", helpers.requireLogin, async function (req, res, next) {
   res.redirect(303, "/questions/" + question.id);
 });
 
+// 【動画② 編集画面】今の質問内容をフォームに表示する。
+router.get("/:id/edit", helpers.requireLogin, async function (req, res, next) {
+  var question = await prisma.question.findUnique({ where: { id: helpers.getId(req.params.id) } });
+  helpers.requireOwner(question, res.locals.currentUser.id);
+  res.render("edit", { question: question });
+});
+
+// 【動画③ 更新】質問IDと投稿者IDで対象を特定し、変更を保存する。
+router.post("/:id/edit", helpers.requireLogin, async function (req, res, next) {
+  var id = helpers.getId(req.params.id);
+  var userId = res.locals.currentUser.id;
+  var question = await prisma.question.findUnique({ where: { id: id } });
+  helpers.requireOwner(question, userId);
+  var data = helpers.questionData(req.body);
+  await prisma.question.updateMany({ where: { id: id, userId: userId }, data: data });
+  res.redirect(303, "/questions/" + id);
+});
+
+// 【動画④ 削除】本人の質問を削除する。関連する回答もDBの設定で削除される。
+router.post("/:id/delete", helpers.requireLogin, async function (req, res, next) {
+  var id = helpers.getId(req.params.id);
+  var userId = res.locals.currentUser.id;
+  var question = await prisma.question.findUnique({ where: { id: id } });
+  helpers.requireOwner(question, userId);
+  await prisma.question.deleteMany({ where: { id: id, userId: userId } });
+  res.redirect(303, "/");
+});
+
+// 【詳細表示】質問と、その質問への回答を取得する。
 router.get("/:id", async function (req, res, next) {
   var id = helpers.getId(req.params.id);
   var question = await prisma.question.findUnique({
@@ -35,33 +64,7 @@ router.get("/:id", async function (req, res, next) {
   res.render("detail", { question: question, likedIds: likedIds });
 });
 
-// Delete: 本人の質問だけを削除。回答・いいね・通知もDBの外部キーで削除。
-router.post("/:id/delete", helpers.requireLogin, async function (req, res, next) {
-  var id = helpers.getId(req.params.id);
-  var userId = res.locals.currentUser.id;
-  var question = await prisma.question.findUnique({ where: { id: id } });
-  helpers.requireOwner(question, userId);
-  await prisma.question.deleteMany({ where: { id: id, userId: userId } });
-  res.redirect(303, "/");
-});
-
-router.get("/:id/edit", helpers.requireLogin, async function (req, res, next) {
-  var question = await prisma.question.findUnique({ where: { id: helpers.getId(req.params.id) } });
-  helpers.requireOwner(question, res.locals.currentUser.id);
-  res.render("edit", { question: question });
-});
-
-// Update: URLのIDとログイン中のユーザーIDの両方で対象を限定。
-router.post("/:id/edit", helpers.requireLogin, async function (req, res, next) {
-  var id = helpers.getId(req.params.id);
-  var userId = res.locals.currentUser.id;
-  var question = await prisma.question.findUnique({ where: { id: id } });
-  helpers.requireOwner(question, userId);
-  var data = helpers.questionData(req.body);
-  await prisma.question.updateMany({ where: { id: id, userId: userId }, data: data });
-  res.redirect(303, "/questions/" + id);
-});
-
+// 以下は発展機能（解決状態・ベストアンサー）。
 // 解決状態は、質問者だけが未解決・解決済みの両方に変更できる。
 router.post("/:id/status", helpers.requireLogin, async function (req, res, next) {
   var id = helpers.getId(req.params.id);

@@ -11,6 +11,7 @@
       <input type="hidden" name="isResolved" value="<%= question.isResolved ? 'false' : 'true' %>" />
       <button type="submit"><%= question.isResolved ? "未解決に戻す" : "解決済みにする" %></button>
     </form>
+    <!-- 質問削除フォーム：確認後にPOSTで削除を依頼する。 -->
     <form class="inline" action="/questions/<%= question.id %>/delete" method="POST" onsubmit="return confirm('質問と、その回答もすべて削除しますか？');">
       <%- include('partials/csrf') %>
       <button type="submit">質問を削除する</button>

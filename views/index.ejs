@@ -1,65 +1,148 @@
 <%- include('partials/header') %>
+
 <h1>授業質問サイト</h1>
 
+<!-- 質問の登録フォーム：入力をPOSTで/questionsへ送る。 -->
 <% if (currentUser) { %>
   <section class="box">
     <h2>質問を投稿する</h2>
     <p>投稿者名：<%= currentUser.name %></p>
+
     <form action="/questions" method="POST">
       <%- include('partials/csrf') %>
-      <label>質問タイトル：<input type="text" name="title" maxlength="150" required /></label>
-      <label>質問内容：<textarea name="content" maxlength="10000" required></textarea></label>
-      <label>カテゴリ：
+
+      <label>
+        質問タイトル：
+        <input type="text" name="title" maxlength="150" required />
+      </label>
+
+      <label>
+        質問内容：
+        <textarea name="content" maxlength="10000" required></textarea>
+      </label>
+
+      <label>
+        カテゴリ：
         <select name="category">
           <% for (var i = 0; i < categories.length; i++) { %>
-            <option value="<%= categories[i] %>"><%= categories[i] %></option>
+            <option value="<%= categories[i] %>">
+              <%= categories[i] %>
+            </option>
           <% } %>
         </select>
       </label>
+
       <button type="submit">質問を投稿する</button>
     </form>
   </section>
 <% } else { %>
-  <p>投稿するには<a href="/login">ログイン</a>してください。初めての方は<a href="/register">新規登録</a>できます。</p>
+  <p>
+    投稿するには<a href="/login">ログイン</a>してください。
+    初めての方は<a href="/register">新規登録</a>できます。
+  </p>
 <% } %>
 
 <h2>質問一覧</h2>
+
+<!-- 質問の検索フォーム -->
 <form action="/" method="GET">
-  <label>キーワード：<input type="search" name="keyword" value="<%= keyword %>" maxlength="200" /></label>
-  <label>カテゴリ：
+  <label>
+    キーワード：
+    <input
+      type="search"
+      name="keyword"
+      value="<%= keyword %>"
+      maxlength="200"
+    />
+  </label>
+
+  <label>
+    カテゴリ：
     <select name="category">
       <option value="">すべて</option>
+
       <% for (var i = 0; i < categories.length; i++) { %>
-        <option value="<%= categories[i] %>" <%= category === categories[i] ? "selected" : "" %>><%= categories[i] %></option>
+        <option
+          value="<%= categories[i] %>"
+          <%= category === categories[i] ? "selected" : "" %>
+        >
+          <%= categories[i] %>
+        </option>
       <% } %>
     </select>
   </label>
-  <label>解決状態：
+
+  <label>
+    解決状態：
     <select name="status">
       <option value="">すべて</option>
-      <option value="unresolved" <%= status === "unresolved" ? "selected" : "" %>>未解決</option>
-      <option value="resolved" <%= status === "resolved" ? "selected" : "" %>>解決済み</option>
+
+      <option
+        value="unresolved"
+        <%= status === "unresolved" ? "selected" : "" %>
+      >
+        未解決
+      </option>
+
+      <option
+        value="resolved"
+        <%= status === "resolved" ? "selected" : "" %>
+      >
+        解決済み
+      </option>
     </select>
   </label>
-  <label>並び順：
+
+  <label>
+    並び順：
     <select name="sort">
-      <option value="newest" <%= sort === "newest" ? "selected" : "" %>>新しい順</option>
-      <option value="answers" <%= sort === "answers" ? "selected" : "" %>>回答が多い順</option>
+      <option
+        value="newest"
+        <%= sort === "newest" ? "selected" : "" %>
+      >
+        新しい順
+      </option>
+
+      <option
+        value="answers"
+        <%= sort === "answers" ? "selected" : "" %>
+      >
+        回答が多い順
+      </option>
     </select>
   </label>
+
   <button type="submit">検索する</button>
   <a href="/">検索を解除</a>
 </form>
+
 <p><%= questions.length %>件の質問</p>
+
 <% if (questions.length === 0) { %>
   <p>該当する質問はありません。</p>
 <% } %>
+
 <% for (var i = 0; i < questions.length; i++) { %>
   <article>
-    <span class="badge"><%= questions[i].isResolved ? "解決済み" : "未解決" %></span>
-    <span class="badge"><%= questions[i].category %></span>
-    <h3><a href="/questions/<%= questions[i].id %>"><%= questions[i].title %></a></h3>
-    <p class="muted">投稿者：<%= questions[i].name %> ／ 回答：<%= questions[i]._count.answers %>件</p>
+    <span class="badge">
+      <%= questions[i].isResolved ? "解決済み" : "未解決" %>
+    </span>
+
+    <span class="badge">
+      <%= questions[i].category %>
+    </span>
+
+    <h3>
+      <a href="/questions/<%= questions[i].id %>">
+        <%= questions[i].title %>
+      </a>
+    </h3>
+
+    <p class="muted">
+      投稿者：<%= questions[i].name %>
+      回答：<%= questions[i]._count.answers %>件
+    </p>
   </article>
 <% } %>
+
 <%- include('partials/footer') %>
