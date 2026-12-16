@@ -1,56 +1,31 @@
 var express = require("express");
 var router = express.Router();
+var prisma = require("../lib/prisma");
 
-require("dotenv").config();
-var { PrismaClient } = require("@prisma/client");
-var prisma = new PrismaClient();
-
-// 質問の一覧・検索
+// キーワード・カテゴリ・解決状態で絞り、回答件数でも並べ替える。
 router.get("/", async function (req, res, next) {
-  var keyword = req.query.keyword || "";
-  var category = req.query.category || "";
-
+  var keyword = typeof req.query.keyword === "string" ? req.query.keyword.trim().slice(0, 200) : "";
+  var category = res.locals.categories.includes(req.query.category) ? req.query.category : "";
+  var status = ["resolved", "unresolved"].includes(req.query.status) ? req.query.status : "";
+  var sort = req.query.sort === "answers" ? "answers" : "newest";
   var conditions = {};
-
-  if (keyword !== "") {
+  if (keyword) {
+    // %と_も通常の文字として検索する。
+    var search = keyword.replace(/[\\%_]/g, "\\$&");
     conditions.OR = [
-      {
-        title: {
-          contains: keyword,
-          mode: "insensitive"
-        }
-      },
-      {
-        content: {
-          contains: keyword,
-          mode: "insensitive"
-        }
-      }
+      { title: { contains: search, mode: "insensitive" } },
+      { content: { contains: search, mode: "insensitive" } }
     ];
   }
-
-  if (category !== "") {
-    conditions.category = category;
-  }
-
-  try {
-    var questions = await prisma.question.findMany({
-      where: conditions,
-      orderBy: {
-        createdAt: "desc"
-      }
-    });
-
-    res.render("index", {
-      title: "授業質問サイト",
-      questions: questions,
-      keyword: keyword,
-      category: category
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send("質問を取得できませんでした");
-  }
+  if (category) conditions.category = category;
+  if (status) conditions.isResolved = status === "resolved";
+  var orderBy = sort === "answers" ?
+    [{ answers: { _count: "desc" } }, { createdAt: "desc" }, { id: "desc" }] :
+    [{ createdAt: "desc" }, { id: "desc" }];
+  var questions = await prisma.question.findMany({
+    where: conditions, orderBy: orderBy,
+    include: { _count: { select: { answers: true } } }
+  });
+  res.render("index", { title: "授業質問サイト", questions, keyword, category, status, sort });
 });
-
 module.exports = router;

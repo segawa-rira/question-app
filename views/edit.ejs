@@ -1,54 +1,17 @@
-<!DOCTYPE html>
-<html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <title>質問の編集</title>
-  </head>
-
-  <body>
-    <h1>質問の編集</h1>
-
-    <form action="/questions/<%= question.id %>/edit" method="POST">
-      <label>
-        質問タイトル：
-        <input
-          type="text"
-          name="title"
-          value="<%= question.title %>"
-          required
-        />
-      </label>
-      <br />
-
-      <label>
-        質問内容：
-        <textarea name="content" required><%= question.content %></textarea>
-      </label>
-      <br />
-
-      <label>
-        カテゴリ：
-        <select name="category">
-          <option value="授業"
-            <%= question.category === "授業" ? "selected" : "" %>>
-            授業
-          </option>
-          <option value="課外活動"
-            <%= question.category === "課外活動" ? "selected" : "" %>>
-            課外活動
-          </option>
-          <option value="その他"
-            <%= question.category === "その他" ? "selected" : "" %>>
-            その他
-          </option>
-        </select>
-      </label>
-      <br />
-
-      <button type="submit">変更を保存する</button>
-    </form>
-
-    <a href="/questions/<%= question.id %>">詳細に戻る</a>
-  </body>
-  
-</html>
+<%- include('partials/header') %>
+<h1>質問の編集</h1>
+<form action="/questions/<%= question.id %>/edit" method="POST">
+  <%- include('partials/csrf') %>
+  <label>質問タイトル：<input type="text" name="title" value="<%= question.title %>" maxlength="150" required /></label>
+  <label>質問内容：<textarea name="content" maxlength="10000" required><%= question.content %></textarea></label>
+  <label>カテゴリ：
+    <select name="category">
+      <% for (var i = 0; i < categories.length; i++) { %>
+        <option value="<%= categories[i] %>" <%= question.category === categories[i] ? "selected" : "" %>><%= categories[i] %></option>
+      <% } %>
+    </select>
+  </label>
+  <button type="submit">変更を保存する</button>
+</form>
+<p><a href="/questions/<%= question.id %>">詳細に戻る</a></p>
+<%- include('partials/footer') %>

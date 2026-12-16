@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<h1><%= registering ? "新規登録" : "ログイン" %></h1>
+<% if (message) { %><p class="error" role="alert"><%= message %></p><% } %>
+<form action="<%= registering ? '/register' : '/login' %>" method="POST">
+  <%- include('partials/csrf') %>
+  <% if (registering) { %>
+    <label>表示名：<input type="text" name="name" maxlength="50" autocomplete="nickname" required /></label>
+  <% } %>
+  <label>ユーザーID：<input type="text" name="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_-]{3,30}" autocomplete="username" required /></label>
+  <p class="muted">半角英数字・_・-の3〜30文字。ログインに使います。</p>
+  <label>パスワード：<input type="password" name="password" minlength="8" maxlength="128" autocomplete="<%= registering ? 'new-password' : 'current-password' %>" required /></label>
+  <p class="muted">8〜128文字で入力してください。</p>
+  <button type="submit"><%= registering ? "登録する" : "ログインする" %></button>
+</form>
+<%- include('partials/footer') %>

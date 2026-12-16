@@ -1,177 +1,98 @@
 var express = require("express");
 var router = express.Router();
+var prisma = require("../lib/prisma");
+var helpers = require("../lib/helpers");
 
-require("dotenv").config();
-var { PrismaClient } = require("@prisma/client");
-var prisma = new PrismaClient();
-
-// 質問を保存する
-router.post("/", async function (req, res, next) {
-  var title = req.body.title;
-  var content = req.body.content;
-  var name = req.body.name;
-  var category = req.body.category;
-
-  if (
-    !title || !title.trim() ||
-    !content || !content.trim() ||
-    !name || !name.trim() ||
-    !["授業", "課外活動", "その他"].includes(category)
-  ) {
-    return res.status(400).send("入力内容を確認してください");
-  }
-
-  try {
-    await prisma.question.create({
-      data: {
-        title: title,
-        content: content,
-        name: name,
-        category: category
-      }
-    });
-
-    res.render("submit", {
-      title: title,
-      content: content,
-      name: name,
-      category: category
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send("質問を保存できませんでした");
-  }
+// Create: フォームの値を検証し、ログイン中のユーザーIDとともに保存。
+router.post("/", helpers.requireLogin, async function (req, res, next) {
+  var data = helpers.questionData(req.body);
+  data.name = res.locals.currentUser.name;
+  data.userId = res.locals.currentUser.id;
+  var question = await prisma.question.create({ data: data });
+  res.redirect(303, "/questions/" + question.id);
 });
 
-// 質問の詳細と回答を表示する
 router.get("/:id", async function (req, res, next) {
-  var id = Number(req.params.id);
-
-  if (!Number.isInteger(id) || id < 1) {
-    return res.status(404).send("質問が見つかりません");
-  }
-
-  try {
-    var question = await prisma.question.findUnique({
-      where: {
-        id: id
-      },
-      include: {
-        answers: {
-          orderBy: {
-            createdAt: "asc"
-          }
-        }
+  var id = helpers.getId(req.params.id);
+  var question = await prisma.question.findUnique({
+    where: { id: id },
+    include: {
+      answers: {
+        orderBy: [{ isBest: "desc" }, { createdAt: "asc" }, { id: "asc" }],
+        include: { _count: { select: { likes: true } } }
       }
-    });
-
-    if (!question) {
-      return res.status(404).send("質問が見つかりません");
     }
-
-    res.render("detail", {
-      question: question
+  });
+  if (!question) throw helpers.httpError(404, "質問が見つかりません。");
+  var likedIds = [];
+  if (res.locals.currentUser) {
+    var likes = await prisma.like.findMany({
+      where: { userId: res.locals.currentUser.id, answer: { questionId: id } },
+      select: { answerId: true }
     });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send("質問を取得できませんでした");
+    likedIds = likes.map(function (like) { return like.answerId; });
   }
+  res.render("detail", { question: question, likedIds: likedIds });
 });
 
-// 質問を削除する
-router.post("/:id/delete", async function (req, res, next) {
-  var id = Number(req.params.id);
-
-  if (!Number.isInteger(id) || id < 1) {
-    return res.status(404).send("質問が見つかりません");
-  }
-
-  try {
-    var result = await prisma.question.deleteMany({
-      where: {
-        id: id
-      }
-    });
-
-    if (result.count === 0) {
-      return res.status(404).send("質問が見つかりません");
-    }
-
-    res.redirect("/");
-  } catch (error) {
-    console.error(error);
-    res.status(500).send("質問を削除できませんでした");
-  }
+// Delete: 本人の質問だけを削除。回答・いいね・通知もDBの外部キーで削除。
+router.post("/:id/delete", helpers.requireLogin, async function (req, res, next) {
+  var id = helpers.getId(req.params.id);
+  var userId = res.locals.currentUser.id;
+  var question = await prisma.question.findUnique({ where: { id: id } });
+  helpers.requireOwner(question, userId);
+  await prisma.question.deleteMany({ where: { id: id, userId: userId } });
+  res.redirect(303, "/");
 });
 
-// 編集画面を表示する
-router.get("/:id/edit", async function (req, res, next) {
-  var id = Number(req.params.id);
-
-  if (!Number.isInteger(id) || id < 1) {
-    return res.status(404).send("質問が見つかりません");
-  }
-
-  try {
-    var question = await prisma.question.findUnique({
-      where: {
-        id: id
-      }
-    });
-
-    if (!question) {
-      return res.status(404).send("質問が見つかりません");
-    }
-
-    res.render("edit", {
-      question: question
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send("質問を取得できませんでした");
-  }
+router.get("/:id/edit", helpers.requireLogin, async function (req, res, next) {
+  var question = await prisma.question.findUnique({ where: { id: helpers.getId(req.params.id) } });
+  helpers.requireOwner(question, res.locals.currentUser.id);
+  res.render("edit", { question: question });
 });
 
-// 編集した内容を保存する
-router.post("/:id/edit", async function (req, res, next) {
-  var id = Number(req.params.id);
-  var title = req.body.title;
-  var content = req.body.content;
-  var category = req.body.category;
-
-  if (!Number.isInteger(id) || id < 1) {
-    return res.status(404).send("質問が見つかりません");
-  }
-
-  if (
-    !title || !title.trim() ||
-    !content || !content.trim() ||
-    !["授業", "課外活動", "その他"].includes(category)
-  ) {
-    return res.status(400).send("入力内容を確認してください");
-  }
-
-  try {
-    var result = await prisma.question.updateMany({
-      where: {
-        id: id
-      },
-      data: {
-        title: title,
-        content: content,
-        category: category
-      }
-    });
-
-    if (result.count === 0) {
-      return res.status(404).send("質問が見つかりません");
-    }
-
-    res.redirect("/questions/" + id);
-  } catch (error) {
-    console.error(error);
-    res.status(500).send("質問を更新できませんでした");
-  }
+// Update: URLのIDとログイン中のユーザーIDの両方で対象を限定。
+router.post("/:id/edit", helpers.requireLogin, async function (req, res, next) {
+  var id = helpers.getId(req.params.id);
+  var userId = res.locals.currentUser.id;
+  var question = await prisma.question.findUnique({ where: { id: id } });
+  helpers.requireOwner(question, userId);
+  var data = helpers.questionData(req.body);
+  await prisma.question.updateMany({ where: { id: id, userId: userId }, data: data });
+  res.redirect(303, "/questions/" + id);
 });
 
+// 解決状態は、質問者だけが未解決・解決済みの両方に変更できる。
+router.post("/:id/status", helpers.requireLogin, async function (req, res, next) {
+  var id = helpers.getId(req.params.id);
+  var userId = res.locals.currentUser.id;
+  if (!["true", "false"].includes(req.body.isResolved)) {
+    throw helpers.httpError(400, "解決状態が正しくありません。");
+  }
+  var question = await prisma.question.findUnique({ where: { id: id } });
+  helpers.requireOwner(question, userId);
+  await prisma.question.updateMany({
+    where: { id: id, userId: userId }, data: { isResolved: req.body.isResolved === "true" }
+  });
+  res.redirect(303, "/questions/" + id);
+});
+
+// 1つの質問から、回答を1つだけベストアンサーにする。
+router.post("/:id/best", helpers.requireLogin, async function (req, res, next) {
+  var id = helpers.getId(req.params.id);
+  var answerId = helpers.getId(req.body.answerId);
+  var userId = res.locals.currentUser.id;
+  await helpers.transaction(prisma, async function (tx) {
+    var question = await tx.question.findUnique({ where: { id: id } });
+    helpers.requireOwner(question, userId);
+    var answer = await tx.answer.findFirst({ where: { id: answerId, questionId: id } });
+    if (!answer) throw helpers.httpError(404, "回答が見つかりません。");
+    await tx.answer.updateMany({ where: { questionId: id, isBest: true }, data: { isBest: false } });
+    if (!answer.isBest) {
+      await tx.answer.update({ where: { id: answer.id }, data: { isBest: true } });
+      await tx.question.update({ where: { id: id }, data: { isResolved: true } });
+    }
+  });
+  res.redirect(303, "/questions/" + id);
+});
 module.exports = router;
