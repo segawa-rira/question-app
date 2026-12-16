@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title><%= title %></title>
+  </head>
+
+  <body>
+    <h1><%= title %></h1>
+
+    <form action="/questions" method="POST">
+      <label>
+        質問タイトル：
+        <input type="text" name="title" required />
+      </label>
+      <br />
+
+      <label>
+        質問内容：
+        <textarea name="content" required></textarea>
+      </label>
+      <br />
+
+      <label>
+        投稿者名：
+        <input type="text" name="name" required />
+      </label>
+      <br />
+
+      <label>
+        カテゴリ：
+        <select name="category">
+          <option value="授業">授業</option>
+          <option value="課外活動">課外活動</option>
+          <option value="その他">その他</option>
+        </select>
+      </label>
+      <br />
+
+      <button type="submit">質問を投稿する</button>
+    </form>
+
+    <h2>質問一覧</h2>
+
+    <form action="/" method="GET">
+      <label>
+        キーワード：
+        <input type="text" name="keyword" value="<%= keyword %>" />
+      </label>
+
+      <label>
+        カテゴリ：
+        <select name="category">
+          <option value="">すべて</option>
+
+          <option value="授業"
+            <%= category === "授業" ? "selected" : "" %>>
+            授業
+          </option>
+
+          <option value="課外活動"
+            <%= category === "課外活動" ? "selected" : "" %>>
+            課外活動
+          </option>
+
+          <option value="その他"
+            <%= category === "その他" ? "selected" : "" %>>
+            その他
+          </option>
+        </select>
+      </label>
+
+      <button type="submit">検索する</button>
+      <a href="/">検索を解除</a>
+    </form>
+
+    <% if (questions.length === 0) { %>
+      <p>まだ質問はありません。</p>
+    <% } %>
+
+    <% for (var i = 0; i < questions.length; i++) { %>
+      <div>
+        <p>
+          <a href="/questions/<%= questions[i].id %>">
+            <%= questions[i].title %>
+          </a>
+        </p>
+        <hr />
+      </div>
+    <% } %>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Question {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  name      String
+  category  String
+  createdAt DateTime @default(now())
+  answers   Answer[] 
+}
+
+model Answer {
+  id         Int      @id @default(autoincrement())
+  content    String
+  name       String
+  createdAt  DateTime @default(now())
+  questionId Int
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}

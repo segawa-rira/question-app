@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+  <head>
+    <meta charset="UTF-8" />
+    <title>質問の詳細</title>
+  </head>
+
+  <body>
+    <h1><%= question.title %></h1>
+
+    <p>質問内容：<%= question.content %></p>
+    <p>投稿者名：<%= question.name %></p>
+    <p>カテゴリ：<%= question.category %></p>
+
+    <p>
+        <a href="/questions/<%= question.id %>/edit">質問を編集する</a>
+    </p>
+
+    <form
+        action="/questions/<%= question.id %>/delete"
+        method="POST"
+        onsubmit="return confirm('この質問を削除しますか？');"
+    >
+        <button type="submit">質問を削除する</button>
+    </form>
+
+    <a href="/">一覧に戻る</a>
+
+    <h2>回答一覧</h2>
+
+    <% if (question.answers.length === 0) { %>
+      <p>まだ回答はありません。</p>
+    <% } %>
+
+    <% for (var i = 0; i < question.answers.length; i++) { %>
+      <div>
+        <p>回答者名：<%= question.answers[i].name %></p>
+        <p>回答内容：<%= question.answers[i].content %></p>
+        <form
+            action="/answers/<%= question.answers[i].id %>/delete"
+            method="POST"
+            onsubmit="return confirm('この回答を削除しますか？');"
+        >
+  <button type="submit">回答を削除する</button>
+</form>
+        <hr />
+      </div>
+    <% } %>
+
+    <h2>回答を投稿する</h2>
+
+    <form action="/questions/<%= question.id %>/answers" method="POST">
+      <label>
+        回答者名：
+        <input type="text" name="name" required />
+      </label>
+      <br />
+
+      <label>
+        回答内容：
+        <textarea name="content" required></textarea>
+      </label>
+      <br />
+
+      <button type="submit">回答する</button>
+    </form>
+  
+   </body>
+</html>
